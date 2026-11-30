@@ -189,28 +189,37 @@ main{margin-left:var(--sidebar);flex:1;min-width:0;}
 <!-- LOADING -->
 <div id="ls"><div class="spin"></div><p>Conectando con la base de datos...</p></div>
 
-<!-- SELECTOR DE ORGANIZACIÓN -->
-<div class="center-screen" id="screen-org" style="display:none;">
+<!-- INICIO: SUPERVISORES / OFICINA -->
+<div class="center-screen" id="screen-inicio" style="display:none;">
   <div class="center-card">
     <div class="center-title">📋 Novedades y Multas</div>
-    <div class="center-sub">Selecciona tu organización para continuar</div>
-    <div class="org-list" id="org-list"><div class="empty">Cargando organizaciones...</div></div>
-    <div style="margin-top:18px;text-align:center;">
-      <a href="#" class="back-link" onclick="abrirModalNuevaOrg();return false;">+ Agregar una organización nueva</a>
+    <div class="center-sub">¿Cómo vas a ingresar?</div>
+    <div class="org-list">
+      <button class="org-btn" onclick="irACodigo()"><span class="org-dot"></span>👷 Supervisores</button>
+      <button class="org-btn" onclick="irAOficina()"><span class="org-dot" style="background:var(--dark);"></span>🏢 Oficina</button>
     </div>
+  </div>
+</div>
+
+<!-- CÓDIGO DE LA ORGANIZACIÓN -->
+<div class="center-screen" id="screen-codigo" style="display:none;">
+  <div class="center-card">
+    <a href="#" class="back-link" onclick="volverAInicio();return false;">← Volver</a>
+    <div class="center-title">Código de tu organización</div>
+    <div class="center-sub">Escribe el código que te entregó la oficina</div>
+    <div class="form-group"><label>Código</label><input type="text" id="codigo-input" autocapitalize="characters" autocomplete="off" placeholder="Ej: ASOPE-4821" onkeydown="if(event.key==='Enter')validarCodigo()"></div>
+    <button class="btn-primary" onclick="validarCodigo()">Continuar</button>
+    <div class="err-msg" id="codigo-err"></div>
   </div>
 </div>
 
 <!-- SELECCIÓN DE PUNTO DE CONTRATO -->
 <div class="center-screen" id="screen-puntos" style="display:none;">
   <div class="center-card">
-    <a href="#" class="back-link" onclick="volverASelectorOrg();return false;">← Cambiar organización</a>
+    <a href="#" class="back-link" onclick="cambiarCodigo();return false;">← Cambiar código</a>
     <div class="center-title" id="puntos-org-nombre">—</div>
     <div class="center-sub">Selecciona tu punto de trabajo (contrato)</div>
     <div class="org-list" id="puntos-list"><div class="empty">Cargando...</div></div>
-    <div style="margin-top:18px;text-align:center;">
-      <a href="#" class="back-link" onclick="continuarComoOficina();return false;">Soy Oficina / Administrador →</a>
-    </div>
   </div>
 </div>
 
@@ -261,6 +270,7 @@ main{margin-left:var(--sidebar);flex:1;min-width:0;}
       <button class="nav-btn" id="nav-llamados" onclick="showTab('llamados')"><span class="nav-icon">⚠️</span>Llamados de atención</button>
       <button class="nav-btn" id="nav-multas" onclick="showTab('multas')"><span class="nav-icon">💵</span>Multas</button>
       <button class="nav-btn" id="nav-galeria" onclick="showTab('galeria')"><span class="nav-icon">📷</span>Galería diaria</button>
+      <button class="nav-btn" id="nav-entradas" onclick="showTab('entradas')"><span class="nav-icon">📥</span>Avisos de entrada<span id="badge-entradas" style="display:none;margin-left:auto;background:#F59E0B;color:#111827;border-radius:10px;padding:1px 8px;font-size:11.5px;font-weight:800;">0</span></button>
       <button class="nav-btn" id="nav-salidas" onclick="showTab('salidas')"><span class="nav-icon">🚪</span>Avisos de salida</button>
       <div class="nav-group-label" id="nav-group-admin" style="display:none;">Administración</div>
       <button class="nav-btn" id="nav-config" onclick="showTab('config')" style="display:none;"><span class="nav-icon">⚙️</span>Configuración</button>
@@ -325,6 +335,10 @@ main{margin-left:var(--sidebar);flex:1;min-width:0;}
             <option value="aprobada">Aprobada</option>
             <option value="rechazada">Rechazada</option>
           </select>
+          <div id="multas-excel-box" style="display:none;gap:6px;align-items:center;flex-wrap:wrap;">
+            <select id="multa-mes-excel" style="width:140px;"></select>
+            <button class="btn-sm btn-edit" onclick="exportarExcelMensual()">📅 Excel de fin de mes</button>
+          </div>
           <button class="btn-sm" id="btn-nueva-multa" style="background:var(--pri);color:white;border:none;" onclick="abrirModalMulta()">+ Nueva multa</button>
         </div>
         <div id="multas-list"><div class="empty">Cargando...</div></div>
@@ -346,11 +360,12 @@ main{margin-left:var(--sidebar);flex:1;min-width:0;}
         <div class="card">
           <div class="card-head">
             Fotos por fecha
-            <div style="display:flex;gap:6px;align-items:center;">
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
               <input type="date" id="gal-desde" style="width:145px;">
               <span style="font-size:12px;color:var(--muted);">a</span>
               <input type="date" id="gal-hasta" style="width:145px;">
               <button class="btn-sm btn-edit" onclick="descargarZipGaleria()">⬇ Descargar ZIP</button>
+              <button class="btn-sm btn-del" id="btn-eliminar-fotos-antiguas" style="display:none;" onclick="eliminarFotosAntiguas()">🗑️ Eliminar fotos de hace más de 2 meses</button>
             </div>
           </div>
           <div id="galeria-list"><div class="empty">Cargando...</div></div>
@@ -383,6 +398,43 @@ main{margin-left:var(--sidebar);flex:1;min-width:0;}
             <select id="as-filtro-mes" onchange="renderSalidasPersonal()" style="width:170px;"></select>
           </div>
           <div id="salidas-list"><div class="empty">Cargando...</div></div>
+        </div>
+      </div>
+
+      <!-- AVISOS DE ENTRADA DE PERSONAL NUEVO -->
+      <div id="tab-entradas" class="section">
+        <div class="card">
+          <div class="card-head">📥 Registrar entrada de personal nuevo</div>
+          <div class="card-body">
+            <div style="font-size:13px;color:var(--muted);margin-bottom:12px;">El aviso queda <b>pendiente</b> hasta que RRHH lo apruebe. Al aprobarse, la persona se agrega al listado de personal con sus documentos.</div>
+            <div class="form-grid">
+              <div class="form-group"><label>Nombre completo</label><input type="text" id="ae-nombre"></div>
+              <div class="form-group"><label>Cédula</label><input type="text" id="ae-cedula"></div>
+              <div class="form-group"><label>Cargo</label><input type="text" id="ae-cargo"></div>
+              <div class="form-group"><label>Teléfono</label><input type="text" id="ae-telefono"></div>
+              <div class="form-group"><label>Punto de contrato</label><select id="ae-punto"><option value="">Seleccionar...</option></select></div>
+              <div class="form-group"><label>Fecha de ingreso</label><input type="date" id="ae-ingreso"></div>
+            </div>
+            <div class="form-group"><label>Observación (opcional)</label><textarea id="ae-obs" style="min-height:60px;"></textarea></div>
+            <div class="form-group"><label>Documentos de la persona nueva (fotos o PDF — máx. 5 archivos de 10 MB)</label>
+              <input type="file" id="ae-docs" accept="image/*,application/pdf" multiple>
+              <div id="ae-docs-lista" style="font-size:12.5px;color:var(--muted);margin-top:6px;"></div>
+            </div>
+            <div class="err-msg" id="ae-err"></div>
+            <button class="btn-primary" id="btn-ae-guardar" style="width:auto;padding:10px 22px;" onclick="guardarEntradaPersonal()">Enviar aviso de entrada</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            Avisos de entrada
+            <select id="ae-filtro-estado" onchange="renderEntradas()" style="width:190px;">
+              <option value="">Todos los estados</option>
+              <option value="pendiente">Pendiente de RRHH</option>
+              <option value="aprobada">Aprobado</option>
+              <option value="rechazada">Rechazado</option>
+            </select>
+          </div>
+          <div id="entradas-list"><div class="empty">Cargando...</div></div>
         </div>
       </div>
 
@@ -767,7 +819,7 @@ let principalOrgId = null;
 let rrhhStaff = {};
 let rrhhListenerAttached = false;
 
-let personal = {}, supervisores = {}, areas = {}, puntos = {}, tiposNovedad = {}, novedades = {}, multas = {}, galeria = {}, llamados = {}, salidasPersonal = {};
+let personal = {}, supervisores = {}, areas = {}, puntos = {}, tiposNovedad = {}, novedades = {}, multas = {}, galeria = {}, llamados = {}, salidasPersonal = {}, ingresosPersonal = {};
 let membreteUrl = null;
 let orgListeners = [];
 let currentTab = 'dashboard', currentSubTab = 'personal';
@@ -832,15 +884,6 @@ function previewFotos(inputId, previewId, tempArr) {
       box.appendChild(d);
     });
   };
-}
-
-// ── ARRANQUE ─────────────────────────────────────────────────────────────────
-try {
-  await signInAnonymously(auth);
-  await arrancarApp();
-} catch (e) {
-  console.error('Error de autenticación:', e);
-  document.getElementById('ls').innerHTML = '<p>No se pudo verificar el acceso a la base de datos.<br>Contacta al administrador del sistema.</p>';
 }
 
 function ocultarLoading() {
@@ -931,8 +974,11 @@ async function arrancarApp() {
     if (role === 'rrhh') currentRRHH = guardada.rrhh;
     entrarAlApp();
   } else {
-    document.getElementById('screen-org').style.display = 'flex';
-    renderOrgSelector();
+    // Si el navegador recuerda el código de la organización, se entra directo a su pantalla de punto/login
+    const codGuardado = leerCodigoLocal();
+    const orgGuardada = buscarOrgPorCodigo(codGuardado);
+    if (orgGuardada) { await entrarConOrganizacion(orgGuardada); }
+    else { if (codGuardado) limpiarCodigoLocal(); mostrarInicio(); }
   }
 
   // Mantener la lista de organizaciones y el nombre actualizados en vivo
@@ -940,7 +986,13 @@ async function arrancarApp() {
     orgs = s.val() || {};
     actualizarPrincipalOrgId();
     asegurarListenerRRHH();
-    if (document.getElementById('screen-org').style.display === 'flex') renderOrgSelector();
+    if (role === 'oficina') {
+      asegurarCodigosAcceso();
+      if (currentTab === 'config' && currentSubTab === 'orgs') renderOrgsAdminList();
+    }
+    if (role === 'oficina' || role === 'rrhh') {
+      actualizarContadorEntradas();
+    }
     if (currentOrgId && orgs[currentOrgId]) currentOrgNombre = orgs[currentOrgId].nombre;
   });
 }
@@ -959,35 +1011,113 @@ function asegurarListenerRRHH() {
   });
 }
 
-function renderOrgSelector() {
-  const list = document.getElementById('org-list');
-  const entries = Object.entries(orgs);
-  if (!entries.length) { list.innerHTML = '<div class="empty">Aún no hay organizaciones registradas.</div>'; return; }
-  const principales = entries.filter(([id, o]) => o.principal);
-  const resto = entries.filter(([id, o]) => !o.principal).sort((a, b) => a[1].nombre.localeCompare(b[1].nombre, 'es'));
-  const ordenadas = [...principales, ...resto];
-  list.innerHTML = ordenadas.map(([id, o]) => o.principal
-    ? `<button class="org-btn" style="border-color:var(--pri);background:var(--pri-light);" onclick="elegirOrganizacion('${id}')"><span class="org-dot" style="background:var(--pri);"></span>🏢 ${o.nombre} <span style="font-weight:400;color:var(--muted);font-size:11.5px;">(central)</span></button>`
-    : `<button class="org-btn" onclick="elegirOrganizacion('${id}')"><span class="org-dot"></span>${o.nombre}</button>`
-  ).join('');
-}
-
 let orgAreasTemp = {};
 let selectedPuntoId = null, selectedPuntoNombre = '';
 
-window.elegirOrganizacion = async function (orgId) {
+// ── ACCESO: INICIO (Supervisores / Oficina) + CÓDIGO DE ORGANIZACIÓN ─────────
+// Los supervisores NO ven la lista de organizaciones: entran con el código de la suya.
+const CODIGO_KEY = 'nm_codigo_v1';
+function guardarCodigoLocal(c) { try { localStorage.setItem(CODIGO_KEY, c); } catch (e) {} }
+function leerCodigoLocal() { try { return localStorage.getItem(CODIGO_KEY) || ''; } catch (e) { return ''; } }
+function limpiarCodigoLocal() { try { localStorage.removeItem(CODIGO_KEY); } catch (e) {} }
+let loginModo = null; // 'oficina' | 'supervisor'
+
+function ocultarPantallasAcceso() {
+  ['screen-inicio', 'screen-codigo', 'screen-puntos', 'screen-login'].forEach(id => { const e = document.getElementById(id); if (e) e.style.display = 'none'; });
+}
+function mostrarInicio() {
+  ocultarPantallasAcceso();
+  currentOrgId = null; selectedPuntoId = null; selectedPuntoNombre = ''; loginModo = null;
+  document.getElementById('screen-inicio').style.display = 'flex';
+}
+window.volverAInicio = function () { mostrarInicio(); };
+window.irACodigo = function () {
+  ocultarPantallasAcceso();
+  document.getElementById('codigo-input').value = '';
+  document.getElementById('codigo-err').textContent = '';
+  document.getElementById('screen-codigo').style.display = 'flex';
+  setTimeout(() => { const i = document.getElementById('codigo-input'); if (i) i.focus(); }, 50);
+};
+window.cambiarCodigo = function () {
+  limpiarCodigoLocal();
+  currentOrgId = null; selectedPuntoId = null; selectedPuntoNombre = '';
+  irACodigo();
+};
+function normalizarCodigo(c) { return (c || '').toString().toUpperCase().replace(/\s+/g, '').trim(); }
+function buscarOrgPorCodigo(codigo) {
+  const c = normalizarCodigo(codigo); if (!c) return null;
+  const f = Object.entries(orgs).find(([id, o]) => normalizarCodigo(o.config && o.config.codigoAcceso) === c);
+  return f ? f[0] : null;
+}
+window.validarCodigo = async function () {
+  const err = document.getElementById('codigo-err');
+  const codigo = document.getElementById('codigo-input').value;
+  const orgId = buscarOrgPorCodigo(codigo);
+  if (!orgId) { err.textContent = 'Código no válido. Verifica con la oficina.'; return; }
+  guardarCodigoLocal(normalizarCodigo(codigo));
+  await entrarConOrganizacion(orgId);
+};
+async function entrarConOrganizacion(orgId) {
   currentOrgId = orgId;
   currentOrgNombre = orgs[orgId]?.nombre || '—';
-  document.getElementById('screen-org').style.display = 'none';
-  if (orgs[orgId]?.principal) {
-    mostrarLoginDirecto();
-  } else {
-    await mostrarPantallaPuntos();
-  }
+  loginModo = 'supervisor';
+  if (orgs[orgId]?.principal) mostrarLoginSupervisorPrincipal();
+  else await mostrarPantallaPuntos();
+}
+
+// Códigos de acceso: se generan solos (siglas + 4 números) cuando entra Oficina; se cambian en Configuración → Organizaciones
+function generarCodigoUnico(nombre, usados) {
+  const base = (nombre || 'ORG').toString().normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5) || 'ORG';
+  let c;
+  do { c = `${base}-${Math.floor(1000 + Math.random() * 9000)}`; } while (usados.has(c));
+  return c;
+}
+let generandoCodigos = false;
+async function asegurarCodigosAcceso() {
+  if (generandoCodigos || role !== 'oficina') return;
+  const faltan = Object.entries(orgs).filter(([id, o]) => !(o.config && o.config.codigoAcceso));
+  if (!faltan.length) return;
+  generandoCodigos = true;
+  try {
+    const usados = new Set(Object.values(orgs).map(o => normalizarCodigo(o.config && o.config.codigoAcceso)).filter(Boolean));
+    const upd = {};
+    faltan.forEach(([id, o]) => { const c = generarCodigoUnico(o.nombre, usados); usados.add(c); upd[`orgs/${id}/config/codigoAcceso`] = c; });
+    await update(ref(db), upd);
+  } catch (e) { console.error(e); }
+  generandoCodigos = false;
+}
+
+window.irAOficina = function () {
+  if (!principalOrgId) { showToast('Espera un momento e intenta de nuevo.', 'err'); return; }
+  currentOrgId = principalOrgId;
+  currentOrgNombre = orgs[principalOrgId]?.nombre || '—';
+  loginModo = 'oficina'; selectedPuntoId = null; selectedPuntoNombre = '';
+  ocultarPantallasAcceso();
+  document.getElementById('screen-login').style.display = 'flex';
+  document.getElementById('login-org-nombre').textContent = 'Oficina';
+  document.getElementById('login-punto-sub').textContent = 'Ingresa la contraseña de oficina';
+  document.getElementById('login-tabs').style.display = 'none';
+  document.getElementById('login-err').textContent = '';
+  cambiarTabLogin('of');
 };
 
+// Organización principal (Oficina San Felipe): sus supervisores y RRHH entran con el código, sin elegir punto
+function mostrarLoginSupervisorPrincipal() {
+  selectedPuntoId = null; selectedPuntoNombre = '';
+  ocultarPantallasAcceso();
+  document.getElementById('screen-login').style.display = 'flex';
+  document.getElementById('login-org-nombre').textContent = currentOrgNombre;
+  document.getElementById('login-punto-sub').textContent = 'Identifícate para continuar';
+  document.getElementById('login-tabs').style.display = 'flex';
+  document.getElementById('tab-login-sup').style.display = 'block';
+  document.getElementById('tab-login-of').style.display = 'none';
+  document.getElementById('tab-login-rrhh').style.display = 'block';
+  document.getElementById('login-err').textContent = '';
+  cambiarTabLogin('sup');
+}
+
 async function mostrarPantallaPuntos() {
-  document.getElementById('screen-login').style.display = 'none';
+  ocultarPantallasAcceso();
   document.getElementById('screen-puntos').style.display = 'flex';
   document.getElementById('puntos-org-nombre').textContent = currentOrgNombre;
   const list = document.getElementById('puntos-list');
@@ -996,7 +1126,7 @@ async function mostrarPantallaPuntos() {
   orgAreasTemp = snap.val() || {};
   const entries = Object.entries(orgAreasTemp);
   if (!entries.length) {
-    list.innerHTML = '<div class="empty">Esta organización todavía no tiene puntos de contrato registrados. Se crean desde Oficina San Felipe → Configuración → Puntos de contrato, o entra directo como Oficina.</div>';
+    list.innerHTML = '<div class="empty">Esta organización todavía no tiene puntos de contrato registrados. Avisa a la oficina para que los cree.</div>';
     return;
   }
   list.innerHTML = entries.sort((a, b) => a[1].nombre.localeCompare(b[1].nombre, 'es')).map(([id, a]) => `
@@ -1007,55 +1137,22 @@ async function mostrarPantallaPuntos() {
 window.elegirPunto = function (puntoId) {
   selectedPuntoId = puntoId;
   selectedPuntoNombre = orgAreasTemp[puntoId]?.nombre || '';
-  document.getElementById('screen-puntos').style.display = 'none';
+  ocultarPantallasAcceso();
   document.getElementById('screen-login').style.display = 'flex';
-  document.getElementById('login-tabs').style.display = 'flex';
-  document.getElementById('tab-login-sup').style.display = 'block';
-  document.getElementById('tab-login-rrhh').style.display = 'none';
+  document.getElementById('login-tabs').style.display = 'none';
   document.getElementById('login-org-nombre').textContent = currentOrgNombre;
   document.getElementById('login-punto-sub').textContent = `Punto: ${selectedPuntoNombre} — identifícate para continuar`;
   document.getElementById('login-err').textContent = '';
   cambiarTabLogin('sup');
 };
 
-// Login directo de Oficina, sin pasar por la pantalla de puntos de contrato
-// (se usa tanto para la organización principal "Oficina San Felipe" como para el enlace "Soy Oficina" de las demás)
-function mostrarLoginDirecto() {
-  selectedPuntoId = null; selectedPuntoNombre = '';
-  document.getElementById('screen-puntos').style.display = 'none';
-  document.getElementById('screen-login').style.display = 'flex';
-  document.getElementById('login-org-nombre').textContent = currentOrgNombre;
-  const esPrincipal = !!orgs[currentOrgId]?.principal;
-  document.getElementById('login-punto-sub').textContent = esPrincipal ? 'Organización principal' : 'Identifícate para continuar';
-  document.getElementById('login-tabs').style.display = 'flex';
-  document.getElementById('tab-login-sup').style.display = esPrincipal ? 'none' : 'block';
-  document.getElementById('tab-login-rrhh').style.display = esPrincipal ? 'block' : 'none';
-  document.getElementById('login-err').textContent = '';
-  cambiarTabLogin('of');
-}
-
-window.continuarComoOficina = function () {
-  mostrarLoginDirecto();
-};
-
 window.volverAPuntos = function () {
-  document.getElementById('screen-login').style.display = 'none';
-  document.getElementById('login-tabs').style.display = 'flex';
-  document.getElementById('tab-login-sup').style.display = 'block';
-  document.getElementById('tab-login-rrhh').style.display = 'none';
-  if (orgs[currentOrgId]?.principal) {
-    volverASelectorOrg();
-  } else {
-    mostrarPantallaPuntos();
-  }
+  if (loginModo === 'oficina') { mostrarInicio(); return; }
+  if (orgs[currentOrgId]?.principal) { cambiarCodigo(); return; }
+  mostrarPantallaPuntos();
 };
 
-window.volverASelectorOrg = function () {
-  currentOrgId = null; selectedPuntoId = null; selectedPuntoNombre = '';
-  document.getElementById('screen-login').style.display = 'none';
-  document.getElementById('screen-puntos').style.display = 'none';
-  document.getElementById('screen-org').style.display = 'flex';
-};
+window.volverASelectorOrg = function () { mostrarInicio(); };
 
 window.cambiarTabLogin = function (which) {
   document.getElementById('tab-login-sup').classList.toggle('active', which === 'sup');
@@ -1093,13 +1190,14 @@ window.intentarLoginSupervisor = async function () {
   const cedula = document.getElementById('login-cedula').value.trim();
   const err = document.getElementById('login-err');
   if (!nombre || !cedula) { err.textContent = 'Completa nombre y cédula.'; return; }
-  if (!selectedPuntoId) { err.textContent = 'Selecciona primero tu punto de trabajo (vuelve atrás).'; return; }
+  const esPrincipalOrg = !!orgs[currentOrgId]?.principal;
+  if (!selectedPuntoId && !esPrincipalOrg) { err.textContent = 'Selecciona primero tu punto de trabajo (vuelve atrás).'; return; }
   const snap = await get(ref(db, `orgs/${currentOrgId}/supervisores`));
   const sups = snap.val() || {};
   const match = Object.entries(sups).find(([k, s]) =>
-    `${s.nombre} ${s.apellido}`.trim().toLowerCase() === nombre && s.cedula === cedula && s.estado !== 'Inactivo' && s.areaId === selectedPuntoId
+    `${s.nombre} ${s.apellido}`.trim().toLowerCase() === nombre && s.cedula === cedula && s.estado !== 'Inactivo' && (esPrincipalOrg || s.areaId === selectedPuntoId)
   );
-  if (!match) { err.textContent = 'No se encontró un supervisor activo con esos datos asignado a este punto de contrato.'; return; }
+  if (!match) { err.textContent = esPrincipalOrg ? 'No se encontró un supervisor activo con esos datos.' : 'No se encontró un supervisor activo con esos datos asignado a este punto de contrato.'; return; }
   currentSupervisor = { id: match[0], ...match[1] };
   role = 'supervisor';
   entrarAlApp();
@@ -1133,7 +1231,7 @@ window.intentarLoginRRHH = async function () {
 };
 
 function poblarSelectoresOrg() {
-  const opciones = Object.entries(orgs).sort((a, b) => a[1].nombre.localeCompare(b[1].nombre, 'es')).map(([id, o]) => `<option value="${id}" ${id === currentOrgId ? 'selected' : ''}>${o.nombre}</option>`).join('');
+  const opciones = Object.entries(orgs).sort((a, b) => a[1].nombre.localeCompare(b[1].nombre, 'es')).map(([id, o]) => { const n = contarPendientesEntrada(id); return `<option value="${id}" ${id === currentOrgId ? 'selected' : ''}>${o.nombre}${n ? ` — ${n} aviso${n > 1 ? 's' : ''} de entrada pendiente${n > 1 ? 's' : ''}` : ''}</option>`; }).join('');
   const switcher = document.getElementById('side-org-switch');
   const configSel = document.getElementById('config-org-select');
   if (switcher) switcher.innerHTML = opciones;
@@ -1152,11 +1250,13 @@ function entrarAlApp() {
   // RRHH: puede ver Novedades, Llamados, Multas, Galería y Avisos de salida — solo Configuración queda fuera de su alcance
   const navDash = document.getElementById('nav-dashboard');
   if (navDash) navDash.style.display = role === 'rrhh' ? 'none' : 'flex';
-  ['nav-novedades', 'nav-llamados', 'nav-galeria', 'nav-salidas'].forEach(id => {
+  ['nav-novedades', 'nav-llamados', 'nav-galeria', 'nav-entradas', 'nav-salidas'].forEach(id => {
     const el = document.getElementById(id); if (el) el.style.display = 'flex';
   });
   const btnNuevaMulta = document.getElementById('btn-nueva-multa');
   if (btnNuevaMulta) btnNuevaMulta.style.display = role === 'rrhh' ? 'none' : 'inline-block';
+  const btnEliminarFotos = document.getElementById('btn-eliminar-fotos-antiguas');
+  if (btnEliminarFotos) btnEliminarFotos.style.display = role === 'oficina' ? 'inline-block' : 'none';
 
   const switcher = document.getElementById('side-org-switch');
   if (role === 'oficina' || role === 'rrhh') {
@@ -1178,6 +1278,7 @@ function entrarAlApp() {
   iniciarListenersOrg();
   showTab(role === 'rrhh' ? 'multas' : 'dashboard');
   guardarSesionLocal();
+  if (role === 'oficina') asegurarCodigosAcceso();
 }
 
 window.cambiarOrgActiva = function (newOrgId) {
@@ -1204,14 +1305,15 @@ window.cerrarSesion = function () {
   document.getElementById('login-of-pass').value = '';
   document.getElementById('login-rrhh-nombre').value = '';
   document.getElementById('login-rrhh-cedula').value = '';
-  volverASelectorOrg();
+  limpiarCodigoLocal();
+  mostrarInicio();
 };
 
 // ── LISTENERS DE LA ORGANIZACIÓN ACTIVA ─────────────────────────────────────
 function iniciarListenersOrg() {
   const base = `orgs/${currentOrgId}`;
-  const paths = ['personal', 'supervisores', 'areas', 'puntos', 'tiposNovedad', 'novedades', 'multas', 'galeria', 'llamados', 'salidasPersonal'];
-  const setters = { personal: v => personal = v, supervisores: v => supervisores = v, areas: v => areas = v, puntos: v => puntos = v, tiposNovedad: v => tiposNovedad = v, novedades: v => novedades = v, multas: v => multas = v, galeria: v => galeria = v, llamados: v => llamados = v, salidasPersonal: v => salidasPersonal = v };
+  const paths = ['personal', 'supervisores', 'areas', 'puntos', 'tiposNovedad', 'novedades', 'multas', 'galeria', 'llamados', 'salidasPersonal', 'ingresosPersonal'];
+  const setters = { personal: v => personal = v, supervisores: v => supervisores = v, areas: v => areas = v, puntos: v => puntos = v, tiposNovedad: v => tiposNovedad = v, novedades: v => novedades = v, multas: v => multas = v, galeria: v => galeria = v, llamados: v => llamados = v, salidasPersonal: v => salidasPersonal = v, ingresosPersonal: v => ingresosPersonal = v };
   paths.forEach(p => {
     const r = ref(db, `${base}/${p}`);
     const cb = onValue(r, s => { setters[p](s.val() || {}); refreshAll(); });
@@ -1230,6 +1332,8 @@ function refreshAll() {
   if (currentTab === 'multas') renderMultas();
   if (currentTab === 'galeria') renderGaleria();
   if (currentTab === 'salidas') renderSalidasPersonal();
+  if (currentTab === 'entradas') renderEntradas();
+  actualizarContadorEntradas();
   if (currentTab === 'config' && role === 'oficina') {
     if (currentSubTab === 'personal') renderPersonalList();
     if (currentSubTab === 'supervisores') renderSupervisoresList();
@@ -1285,7 +1389,7 @@ function populateSelects() {
 }
 
 // ── NAVEGACIÓN ───────────────────────────────────────────────────────────────
-const PAGE_TITLES = { dashboard: '📊 Resumen', novedades: '📝 Novedades', llamados: '⚠️ Llamados de atención', multas: '💵 Multas', galeria: '📷 Galería diaria', salidas: '🚪 Avisos de salida', config: '⚙️ Configuración' };
+const PAGE_TITLES = { dashboard: '📊 Resumen', novedades: '📝 Novedades', llamados: '⚠️ Llamados de atención', multas: '💵 Multas', galeria: '📷 Galería diaria', entradas: '📥 Avisos de entrada', salidas: '🚪 Avisos de salida', config: '⚙️ Configuración' };
 window.showTab = function (id) {
   if (id === 'login-of-inline') { role = 'oficina'; document.getElementById('config-lock').style.display = 'none'; document.getElementById('config-content').style.display = 'block'; id = 'config'; }
   document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
@@ -1298,7 +1402,8 @@ window.showTab = function (id) {
   if (id === 'dashboard') renderDashboard();
   if (id === 'novedades') renderNovedades();
   if (id === 'llamados') renderLlamados();
-  if (id === 'multas') renderMultas();
+  if (id === 'multas') { renderMultas(); prepararExcelMensual(); }
+  if (id === 'entradas') { prepararFormEntrada(); renderEntradas(); }
   if (id === 'galeria') renderGaleria();
   if (id === 'salidas') { poblarFiltroMesSalidas(); renderSalidasPersonal(); }
   if (id === 'config' && role === 'oficina') showSubTab(currentSubTab);
@@ -1763,6 +1868,212 @@ window.renderSalidasPersonal = function () {
   `).join('');
 };
 
+// ── AVISOS DE ENTRADA DE PERSONAL NUEVO (los aprueba RRHH) ───────────────────
+function escHtml(t) { return String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function contarPendientesEntrada(orgId) {
+  const ing = (orgs[orgId] && orgs[orgId].ingresosPersonal) || {};
+  return Object.values(ing).filter(x => x.estado === 'pendiente').length;
+}
+let firmaPendientes = '';
+function actualizarContadorEntradas() {
+  const b = document.getElementById('badge-entradas');
+  if (b) {
+    const n = Object.values(ingresosPersonal).filter(x => x.estado === 'pendiente').length;
+    b.textContent = n; b.style.display = n ? 'inline-block' : 'none';
+  }
+  if (role === 'oficina' || role === 'rrhh') {
+    const firma = Object.keys(orgs).map(id => id + ':' + contarPendientesEntrada(id)).join('|') + '|' + currentOrgId;
+    if (firma !== firmaPendientes) { firmaPendientes = firma; poblarSelectoresOrg(); }
+  }
+}
+
+function prepararFormEntrada() {
+  const sel = document.getElementById('ae-punto'); if (!sel) return;
+  const esPrincipal = !!orgs[currentOrgId]?.principal;
+  const lista = Object.entries(puntos).sort((a, b) => a[1].nombre.localeCompare(b[1].nombre, 'es'));
+  sel.innerHTML = (esPrincipal ? '<option value="">Oficina San Felipe</option>' : '<option value="">Seleccionar...</option>') + lista.map(([id, p]) => `<option value="${id}">${escHtml(p.nombre)}</option>`).join('');
+  if (role === 'supervisor') { sel.value = currentSupervisor.areaId || ''; sel.disabled = true; } else { sel.disabled = false; }
+  const ing = document.getElementById('ae-ingreso'); if (ing && !ing.value) ing.value = today();
+  const inp = document.getElementById('ae-docs');
+  if (inp) inp.onchange = () => {
+    document.getElementById('ae-docs-lista').innerHTML = Array.from(inp.files).map(f => `📎 ${escHtml(f.name)} (${(f.size / 1048576).toFixed(1)} MB)`).join('<br>');
+  };
+}
+
+async function subirDocumentoEntrada(path, file) {
+  if ((file.type || '').startsWith('image/')) {
+    const url = await subirFoto(path.replace(/\.[^./]+$/, '') + '.jpg', file);
+    return { nombre: file.name, url, tipo: 'imagen' };
+  }
+  const fileRef = sref(storage, path);
+  await uploadBytes(fileRef, file, { contentType: 'application/pdf' });
+  return { nombre: file.name, url: await getDownloadURL(fileRef), tipo: 'pdf' };
+}
+
+window.guardarEntradaPersonal = async function () {
+  const err = document.getElementById('ae-err'); err.textContent = '';
+  const v = id => document.getElementById(id).value.trim();
+  const nombre = v('ae-nombre'), cedula = v('ae-cedula'), cargo = v('ae-cargo'), telefono = v('ae-telefono'), ingreso = document.getElementById('ae-ingreso').value, obs = v('ae-obs');
+  let areaId = document.getElementById('ae-punto').value;
+  if (role === 'supervisor') areaId = currentSupervisor.areaId || '';
+  const esPrincipal = !!orgs[currentOrgId]?.principal;
+  if (!nombre || !cedula || !cargo) { err.textContent = 'Completa nombre, cédula y cargo.'; return; }
+  if (!ingreso) { err.textContent = 'Indica la fecha de ingreso.'; return; }
+  if (!areaId && !esPrincipal) { err.textContent = 'Selecciona el punto de contrato.'; return; }
+  if (Object.values(personal).some(p => p.cedula === cedula && p.estado !== 'Inactivo')) { err.textContent = 'Ya existe una persona activa con esa cédula en el listado de personal.'; return; }
+  if (Object.values(ingresosPersonal).some(a => a.cedula === cedula && a.estado === 'pendiente')) { err.textContent = 'Ya hay un aviso de entrada pendiente con esa cédula.'; return; }
+  const files = Array.from(document.getElementById('ae-docs').files);
+  if (files.length > 5) { err.textContent = 'Máximo 5 documentos por aviso.'; return; }
+  for (const f of files) {
+    const esImg = (f.type || '').startsWith('image/'), esPdf = f.type === 'application/pdf';
+    if (!esImg && !esPdf) { err.textContent = `"${f.name}" no es una foto ni un PDF.`; return; }
+    if (f.size > 10 * 1048576) { err.textContent = `"${f.name}" pesa más de 10 MB.`; return; }
+  }
+  const btn = document.getElementById('btn-ae-guardar'); btn.disabled = true; btn.innerHTML = spinHtml + 'Enviando...';
+  try {
+    const key = push(ref(db, `orgs/${currentOrgId}/ingresosPersonal`)).key;
+    const documentos = [];
+    for (const f of files) documentos.push(await subirDocumentoEntrada(`orgs/${currentOrgId}/ingresos/${key}/${Date.now()}_${f.name.replace(/[^\w.\-]+/g, '_')}`, f));
+    const creadoPorNombre = role === 'oficina' ? 'Oficina' : role === 'rrhh' ? `RRHH · ${currentRRHH.nombre} ${currentRRHH.apellido}` : `${currentSupervisor.nombre} ${currentSupervisor.apellido}`;
+    await set(ref(db, `orgs/${currentOrgId}/ingresosPersonal/${key}`), {
+      nombre, cedula, cargo, telefono, areaId: areaId || null,
+      areaNombre: areaId ? (puntos[areaId]?.nombre || '') : 'Oficina San Felipe',
+      ingreso, obs, documentos, estado: 'pendiente', creadoPorNombre, creadoPorRol: role, fecha: now(), ts: Date.now()
+    });
+    showToast('✓ Aviso de entrada enviado. Queda pendiente de aprobación de RRHH.');
+    ['ae-nombre', 'ae-cedula', 'ae-cargo', 'ae-telefono', 'ae-obs'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('ae-docs').value = ''; document.getElementById('ae-docs-lista').innerHTML = '';
+  } catch (e) { console.error(e); err.textContent = 'No se pudo enviar el aviso (¿falló la subida de documentos?). Intenta de nuevo.'; }
+  btn.disabled = false; btn.innerHTML = 'Enviar aviso de entrada';
+};
+
+window.renderEntradas = function () {
+  const box = document.getElementById('entradas-list'); if (!box) return;
+  const f = document.getElementById('ae-filtro-estado')?.value || '';
+  let items = Object.entries(ingresosPersonal).sort((a, b) => b[1].ts - a[1].ts);
+  if (f) items = items.filter(([k, a]) => a.estado === f);
+  if (!items.length) { box.innerHTML = '<div class="empty">No hay avisos de entrada en este filtro.</div>'; return; }
+  const etiqueta = { pendiente: 'Pendiente de RRHH', aprobada: 'Aprobado', rechazada: 'Rechazado' };
+  box.innerHTML = items.map(([k, a]) => {
+    const docs = Object.values(a.documentos || {});
+    const acciones = (role === 'rrhh' && a.estado === 'pendiente')
+      ? `<div style="display:flex;gap:6px;"><button class="btn-sm btn-ok" onclick="aprobarEntrada('${k}')">✓ Aprobar</button><button class="btn-sm btn-del" onclick="rechazarEntrada('${k}')">✕ Rechazar</button></div>` : '';
+    return `<div class="item-row" style="align-items:flex-start;">
+      <div class="item-main">
+        <div class="item-title">${escHtml(a.nombre)} <span class="badge badge-${a.estado}">${etiqueta[a.estado] || a.estado}</span></div>
+        <div class="item-sub">${escHtml(a.cargo)} · Cédula: ${escHtml(a.cedula)} · ${escHtml(a.areaNombre || 'Sin punto')} · Ingreso: <b>${escHtml(a.ingreso)}</b>${a.telefono ? ' · Tel: ' + escHtml(a.telefono) : ''}</div>
+        <div class="item-sub">Registró: ${escHtml(a.creadoPorNombre)} · ${escHtml(a.fecha)}${a.obs ? ' · ' + escHtml(a.obs) : ''}</div>
+        ${docs.length ? `<div class="item-sub" style="margin-top:4px;">${docs.map(d => `<a href="${escHtml(d.url)}" target="_blank" style="margin-right:10px;">📎 ${escHtml(d.nombre)}</a>`).join('')}</div>` : '<div class="item-sub">Sin documentos adjuntos.</div>'}
+        ${a.estado === 'rechazada' ? `<div class="item-sub" style="color:var(--red);">Motivo del rechazo: ${escHtml(a.motivoRechazo || '—')} · ${escHtml(a.revisadoPor || '')} · ${escHtml(a.fechaRevision || '')}</div>` : ''}
+        ${a.estado === 'aprobada' ? `<div class="item-sub" style="color:var(--green);">Aprobado por ${escHtml(a.revisadoPor || '')} · ${escHtml(a.fechaRevision || '')} · ya está en el listado de personal</div>` : ''}
+      </div>${acciones}
+    </div>`;
+  }).join('');
+};
+
+window.aprobarEntrada = async function (k) {
+  if (role !== 'rrhh') { showToast('Solo RRHH puede aprobar avisos de entrada.', 'err'); return; }
+  const a = ingresosPersonal[k]; if (!a || a.estado !== 'pendiente') return;
+  const dup = Object.entries(personal).find(([id, p]) => p.cedula === a.cedula);
+  if (dup && dup[1].estado !== 'Inactivo') { showToast('Ya existe una persona activa con esa cédula. No se puede aprobar.', 'err'); return; }
+  if (!confirm(`¿Aprobar el ingreso de ${a.nombre}?\n\nSe agregará al listado de personal de esta organización.${dup ? '\n(Ya figuraba como Inactivo: se reactivará con estos datos.)' : ''}`)) return;
+  const base = `orgs/${currentOrgId}`;
+  const docs = Object.values(a.documentos || {});
+  const updates = {};
+  let personaId;
+  if (dup) {
+    personaId = dup[0];
+    updates[`${base}/personal/${personaId}`] = { ...dup[1], nombre: a.nombre, cargo: a.cargo, telefono: a.telefono || '', areaId: a.areaId || null, areaNombre: a.areaNombre, ingreso: a.ingreso, estado: 'Activo', documentos: [...Object.values(dup[1].documentos || {}), ...docs] };
+  } else {
+    personaId = push(ref(db, `${base}/personal`)).key;
+    updates[`${base}/personal/${personaId}`] = { nombre: a.nombre, cedula: a.cedula, cargo: a.cargo, telefono: a.telefono || '', areaId: a.areaId || null, areaNombre: a.areaNombre, ingreso: a.ingreso, estado: 'Activo', documentos: docs };
+  }
+  updates[`${base}/ingresosPersonal/${k}/estado`] = 'aprobada';
+  updates[`${base}/ingresosPersonal/${k}/personaId`] = personaId;
+  updates[`${base}/ingresosPersonal/${k}/revisadoPor`] = `RRHH · ${currentRRHH.nombre} ${currentRRHH.apellido}`;
+  updates[`${base}/ingresosPersonal/${k}/fechaRevision`] = now();
+  updates[`${base}/ingresosPersonal/${k}/fechaRevisionTs`] = Date.now();
+  try { await update(ref(db), updates); showToast(`✓ Aprobado. ${a.nombre} se agregó al listado de personal.`); }
+  catch (e) { console.error(e); showToast('No se pudo aprobar. Intenta de nuevo.', 'err'); }
+};
+
+window.rechazarEntrada = async function (k) {
+  if (role !== 'rrhh') { showToast('Solo RRHH puede rechazar avisos de entrada.', 'err'); return; }
+  const a = ingresosPersonal[k]; if (!a || a.estado !== 'pendiente') return;
+  const motivo = (prompt(`Motivo del rechazo del ingreso de ${a.nombre} (obligatorio):`) || '').trim();
+  if (!motivo) { showToast('Escribe el motivo para rechazar.', 'err'); return; }
+  await update(ref(db, `orgs/${currentOrgId}/ingresosPersonal/${k}`), {
+    estado: 'rechazada', motivoRechazo: motivo, revisadoPor: `RRHH · ${currentRRHH.nombre} ${currentRRHH.apellido}`, fechaRevision: now(), fechaRevisionTs: Date.now()
+  });
+  showToast('✓ Aviso rechazado. El supervisor verá el motivo.');
+};
+
+// ── EXCEL DE FIN DE MES (solo la organización activa) ────────────────────────
+window.prepararExcelMensual = function () {
+  const box = document.getElementById('multas-excel-box'); if (!box) return;
+  const puede = role === 'oficina' || role === 'rrhh';
+  box.style.display = puede ? 'flex' : 'none';
+  if (!puede) return;
+  const sel = document.getElementById('multa-mes-excel'); const cur = sel.value;
+  const meses = new Set([mesKey(Date.now())]);
+  [multas, novedades, llamados, ingresosPersonal, salidasPersonal].forEach(col => Object.values(col).forEach(x => { if (x.ts) meses.add(mesKey(x.ts)); }));
+  sel.innerHTML = [...meses].sort().reverse().map(m => `<option value="${m}">${m}</option>`).join('');
+  if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
+};
+
+window.exportarExcelMensual = function () {
+  const mes = document.getElementById('multa-mes-excel').value || mesKey(Date.now());
+  const enMes = col => Object.entries(col).filter(([k, x]) => x.ts && mesKey(x.ts) === mes).map(([k, x]) => x).sort((a, b) => a.ts - b.ts);
+  const wb = XLSX.utils.book_new();
+  const addSheet = (name, rows, cols) => { const ws = XLSX.utils.aoa_to_sheet(rows); ws['!cols'] = cols.map(w => ({ wch: w })); XLSX.utils.book_append_sheet(wb, ws, name); };
+
+  const mu = enMes(multas), nov = enMes(novedades), ll = enMes(llamados), ent = enMes(ingresosPersonal), sal = enMes(salidasPersonal);
+  const aprob = mu.filter(m => m.estado === 'aprobada');
+  const totalAprob = aprob.reduce((t, m) => t + (+m.montoFinal || 0), 0);
+  addSheet('Resumen', [
+    ['CIERRE DEL MES', mes], ['Organización', currentOrgNombre], [],
+    ['Personal activo (hoy)', Object.values(personal).filter(p => p.estado !== 'Inactivo').length],
+    ['Multas registradas en el mes', mu.length],
+    ['   Pendientes', mu.filter(m => m.estado === 'pendiente').length],
+    ['   Aprobadas', aprob.length],
+    ['   Rechazadas', mu.filter(m => m.estado === 'rechazada').length],
+    ['Total de multas aprobadas ($)', +totalAprob.toFixed(2)],
+    ['Llamados de atención', ll.length], ['Novedades', nov.length],
+    ['Avisos de entrada', ent.length], ['   Aprobados', ent.filter(a => a.estado === 'aprobada').length],
+    ['Avisos de salida', sal.length]
+  ], [34, 22]);
+
+  const cap = t => t ? t.charAt(0).toUpperCase() + t.slice(1) : '';
+  const infoPersona = m => personal[m.personaId] || {};
+  const muRows = [['Fecha', 'Persona', 'Cédula', 'Cargo', 'Punto de contrato', 'Monto sugerido', 'Motivo', 'Estado', 'Monto final', 'Obs. oficina', 'Fecha de revisión', 'Reportó']];
+  mu.forEach(m => { const p = infoPersona(m); muRows.push([m.fecha, m.personaNombre, p.cedula || '', p.cargo || '', p.areaNombre || '', m.montoSugerido, m.motivo, cap(m.estado), m.montoFinal ?? '', m.obsRevision || '', m.fechaRevision || '', m.reportanteNombre]); });
+  muRows.push([]); muRows.push(['', '', '', '', '', '', '', 'TOTAL APROBADAS', +totalAprob.toFixed(2)]);
+  addSheet('Multas', muRows, [12, 24, 14, 18, 22, 14, 40, 16, 12, 26, 18, 20]);
+
+  const persRows = [['Nombre', 'Cédula', 'Cargo', 'Teléfono', 'Punto de contrato', 'Fecha de ingreso', 'Estado', 'Documentos adjuntos']];
+  Object.values(personal).sort((a, b) => (a.nombre || '').localeCompare(b.nombre || '', 'es')).forEach(p => persRows.push([p.nombre, p.cedula, p.cargo || '', p.telefono || '', p.areaNombre || '', p.ingreso || '', p.estado || 'Activo', Object.values(p.documentos || {}).length]));
+  addSheet('Personal', persRows, [26, 14, 20, 14, 24, 14, 10, 12]);
+
+  const novRows = [['Fecha', 'Hora', 'Punto', 'Tipo', 'Asunto', 'Qué sucedió', 'Involucrados', 'Observaciones', 'Reportó']];
+  nov.forEach(n => novRows.push([n.fecha, n.hora || '', n.areaNombre, n.tipoNombre, n.asunto, n.que, n.quienes || '', n.obs || '', n.reportanteNombre]));
+  addSheet('Novedades', novRows, [12, 8, 20, 16, 26, 40, 26, 26, 20]);
+
+  const llRows = [['Fecha', 'Persona', 'Motivo', 'Reportó']];
+  ll.forEach(l => llRows.push([l.fecha, l.personaNombre, l.motivo, l.reportanteNombre]));
+  addSheet('Llamados de atención', llRows, [12, 24, 40, 20]);
+
+  const entRows = [['Fecha', 'Nombre', 'Cédula', 'Cargo', 'Punto de contrato', 'Fecha de ingreso', 'Estado', 'Registró', 'Revisado por', 'Motivo del rechazo', 'Documentos']];
+  ent.forEach(a => entRows.push([a.fecha, a.nombre, a.cedula, a.cargo, a.areaNombre || '', a.ingreso || '', cap(a.estado), a.creadoPorNombre, a.revisadoPor || '', a.motivoRechazo || '', Object.values(a.documentos || {}).length]));
+  addSheet('Avisos de entrada', entRows, [18, 24, 14, 18, 22, 14, 12, 22, 24, 30, 11]);
+
+  const salRows = [['Nombre', 'Cédula', 'Cargo', 'Punto de contrato', 'Fecha de ingreso', 'Fecha de salida', 'Motivo', 'Observación', 'Registrado por']];
+  sal.forEach(x => salRows.push([x.personaNombre, x.cedula, x.cargo || '', x.areaNombre || '', x.ingreso || '', x.fechaSalida, x.motivo, x.obs || '', x.reportanteNombre]));
+  addSheet('Avisos de salida', salRows, [24, 14, 18, 22, 14, 14, 16, 30, 20]);
+
+  XLSX.writeFile(wb, `${currentOrgNombre}_Cierre_${mes}.xlsx`);
+  showToast(`✓ Excel de cierre ${mes} descargado.`);
+};
+
 // ── GALERÍA DIARIA ───────────────────────────────────────────────────────────
 document.getElementById('gal-fecha') && (document.getElementById('gal-fecha').value = today());
 window.subirFotosGaleria = async function () {
@@ -1827,6 +2138,30 @@ window.descargarZipGaleria = async function () {
   a.download = `Galeria_${currentOrgNombre}_${desde || 'inicio'}_a_${hasta || 'hoy'}.zip`;
   a.click();
   showToast('✓ ZIP descargado.');
+};
+
+window.eliminarFotosAntiguas = async function () {
+  if (role !== 'oficina') { showToast('Solo Oficina (administrador) puede eliminar fotos.', 'err'); return; }
+  const limite = new Date();
+  limite.setMonth(limite.getMonth() - 2);
+  const limiteStr = limite.toISOString().slice(0, 10);
+  const items = Object.entries(galeria).filter(([k, g]) => g.fecha < limiteStr);
+  if (!items.length) { showToast('No hay fotos de esta organización con más de 2 meses de antigüedad.', 'err'); return; }
+  const totalFotos = items.reduce((a, [k, g]) => a + (g.fotos ? g.fotos.length : 0), 0);
+  if (!confirm(`Se van a eliminar ${totalFotos} foto(s) de ${items.length} día(s) distinto(s), de antes del ${limiteStr}, de "${currentOrgNombre}".\n\nEsta acción no se puede deshacer. Si quieres conservarlas, descarga primero el ZIP de ese rango.\n\n¿Continuar?`)) return;
+
+  showToast('Eliminando fotos antiguas, esto puede tardar unos segundos...');
+  let borradas = 0, errores = 0;
+  for (const [k, g] of items) {
+    for (const url of (g.fotos || [])) {
+      try {
+        await deleteObject(sref(storage, url));
+        borradas++;
+      } catch (e) { console.error('No se pudo borrar una foto del almacenamiento', e); errores++; }
+    }
+    try { await remove(ref(db, `orgs/${currentOrgId}/galeria/${k}`)); } catch (e) { console.error(e); }
+  }
+  showToast(`✓ ${borradas} foto(s) eliminada(s)${errores ? ` (${errores} no se pudieron borrar del almacenamiento, revisa la consola)` : ''}.`);
 };
 
 // ── CARGA MASIVA POR EXCEL ───────────────────────────────────────────────────
@@ -2361,12 +2696,28 @@ function renderOrgsAdminList() {
   const entries = Object.entries(orgs);
   box.innerHTML = entries.map(([k, o]) => `
     <div class="item-row">
-      <div class="item-main">${o.nombre} ${o.principal ? '<span class="badge badge-pendiente">Principal</span>' : ''} ${k === currentOrgId ? '<span class="badge badge-aprobada">Esta organización</span>' : ''}</div>
+      <div class="item-main">${o.nombre} ${o.principal ? '<span class="badge badge-pendiente">Principal</span>' : ''} ${k === currentOrgId ? '<span class="badge badge-aprobada">Esta organización</span>' : ''}
+        <div style="font-size:12px;color:var(--muted);margin-top:3px;">Código de acceso: <b style="font-family:monospace;font-size:13px;color:var(--ink);">${(o.config && o.config.codigoAcceso) || '(se genera al entrar como Oficina)'}</b></div></div>
+      <button class="btn-sm btn-edit" onclick="copiarCodigoOrg('${k}')">Copiar código</button>
+      <button class="btn-sm btn-edit" onclick="generarCodigoOrg('${k}')">Código nuevo</button>
       <button class="btn-sm btn-edit" onclick="renombrarOrg('${k}')">Renombrar</button>
       ${(k !== currentOrgId && !o.principal) ? `<button class="btn-sm btn-del" onclick="eliminarOrg('${k}')">Eliminar</button>` : ''}
     </div>
   `).join('');
 }
+window.copiarCodigoOrg = async function (k) {
+  const c = orgs[k]?.config?.codigoAcceso;
+  if (!c) return showToast('Esta organización todavía no tiene código.', 'err');
+  try { await navigator.clipboard.writeText(c); showToast(`✓ Código copiado: ${c}`); }
+  catch (e) { prompt('Copia el código de acceso:', c); }
+};
+window.generarCodigoOrg = async function (k) {
+  if (!confirm(`¿Generar un código nuevo para "${orgs[k].nombre}"?\n\nEl código anterior dejará de funcionar y tendrás que entregar el nuevo a sus supervisores.`)) return;
+  const usados = new Set(Object.values(orgs).map(o => normalizarCodigo(o.config && o.config.codigoAcceso)).filter(Boolean));
+  const c = generarCodigoUnico(orgs[k].nombre, usados);
+  await update(ref(db, `orgs/${k}/config`), { codigoAcceso: c });
+  showToast(`✓ Código nuevo: ${c}`);
+};
 window.renombrarOrg = async function (k) {
   const nuevo = prompt('Nuevo nombre para esta organización:', orgs[k].nombre);
   if (!nuevo || !nuevo.trim()) return;
@@ -2439,10 +2790,24 @@ window.exportarExcel = function () {
   const wsAS = XLSX.utils.aoa_to_sheet(asRows); wsAS['!cols'] = [{ wch: 24 }, { wch: 14 }, { wch: 18 }, { wch: 24 }, { wch: 14 }, { wch: 14 }, { wch: 16 }, { wch: 30 }, { wch: 18 }];
   XLSX.utils.book_append_sheet(wb, wsAS, 'Personal que salió');
 
+  const aeRows = [['Fecha', 'Nombre', 'Cédula', 'Cargo', 'Punto de contrato', 'Fecha de ingreso', 'Estado', 'Registró', 'Revisado por', 'Motivo del rechazo', 'Documentos']];
+  Object.values(ingresosPersonal).sort((a, b) => b.ts - a.ts).forEach(a => aeRows.push([a.fecha, a.nombre, a.cedula, a.cargo, a.areaNombre || '', a.ingreso || '', a.estado, a.creadoPorNombre, a.revisadoPor || '', a.motivoRechazo || '', Object.values(a.documentos || {}).length]));
+  const wsAE = XLSX.utils.aoa_to_sheet(aeRows); wsAE['!cols'] = [{ wch: 18 }, { wch: 24 }, { wch: 14 }, { wch: 18 }, { wch: 22 }, { wch: 14 }, { wch: 12 }, { wch: 22 }, { wch: 24 }, { wch: 30 }, { wch: 11 }];
+  XLSX.utils.book_append_sheet(wb, wsAE, 'Avisos de entrada');
+
   const fecha = new Date().toLocaleDateString('es-EC').replace(/\//g, '-');
   XLSX.writeFile(wb, `${currentOrgNombre}_Novedades_Multas_${fecha}.xlsx`);
   showToast('✓ Excel descargado.');
 };
+
+// ── ARRANQUE (al final del script, para que todo esté definido antes de arrancar) ─────────────────────────────────────────────────────────────────
+try {
+  await signInAnonymously(auth);
+  await arrancarApp();
+} catch (e) {
+  console.error('Error de autenticación:', e);
+  document.getElementById('ls').innerHTML = '<p>No se pudo verificar el acceso a la base de datos.<br>Contacta al administrador del sistema.</p>';
+}
 </script>
 </body>
 </html>
